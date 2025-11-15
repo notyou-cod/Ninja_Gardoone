@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>گردونهٔ قرعه‌کشی</title>
+<style>
+:root{
+  --bg:#0f1724;
+  --card:#0b1220;
+  --accent:#06b6d4;
+  --glass: rgba(255,255,255,0.04);
+}
+html,body{
+  height:100%;
+  margin:0;
+  font-family:"Vazirmatn", system-ui, -apple-system, Roboto, "Segoe UI", "Helvetica Neue", Arial;
+  background: linear-gradient(180deg,#071021 0%, #071a2a 100%);
+  color:#e6eef6;
+}
+
+/* Wrapper */
+.wrap{
+  max-width:1100px;
+  margin:20px auto;
+  padding:20px;
+  display:grid;
+  grid-template-columns:420px 1fr;
+  gap:20px;
+}
+
+/* Card */
+.card{
+  background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));
+  border-radius:12px;
+  padding:16px;
+  box-shadow:0 6px 24px rgba(2,6,23,0.6);
+}
+
+/* Headings */
+h1{
+  margin:0 0 8px;
+  font-size:20px;
+}
+p.small{
+  margin:0 0 12px;
+  color:#9fb3c9;
+  font-size:13px;
+}
+
+/* Controls */
+.controls{display:flex;flex-direction:column;gap:12px}
+label{font-size:13px;color:#bcd6ea}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+input[type="text"], input[type="color"], select{
+  padding:8px;
+  border-radius:8px;
+  border:none;
+  background:rgba(255,255,255,0.03);
+  color:inherit;
+}
+button.btn{padding:8px 10px;border-radius:8px;border:none;background:#1f6;cursor:pointer}
+.spin-btn{
+  padding:12px 20px;
+  border-radius:10px;
+  background:linear-gradient(90deg,var(--accent),#8b5cf6);
+  border:none;color:#021;
+  cursor:pointer;font-weight:700;
+  box-shadow:0 6px 20px rgba(6,182,212,0.12);
+}
+.spin-btn[disabled]{opacity:.5;cursor:not-allowed}
+.list{
+  max-height:260px;
+  overflow:auto;
+  padding:6px;
+  border-radius:8px;
+  background:rgba(255,255,255,0.02);
+}
+.item{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:8px;
+  border-radius:8px;
+  margin-bottom:6px;
+}
+.item .left{display:flex;align-items:center;gap:10px}
+.legend{width:20px;height:20px;border-radius:4px}
+.muted{color:#91b3c7;font-size:13px}
+footer.small{font-size:12px;color:#89acc1;margin-top:8px}
+
+/* Wheel */
+.wheel-wrap{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:14px;
+}
+.wheel-box{
+  position:relative;
+  width:520px;
+  height:520px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  max-width:100%;
+}
+canvas#wheel{
+  width:100%;
+  height:auto;
+  border-radius:50%;
+  box-shadow:0 12px 40px rgba(2,6,23,0.6) inset, 0 12px 30px rgba(1,10,20,0.6);
+}
+.pointer{
+  position:absolute;
+  top:50%;
+  right:-40px;
+  transform:translateY(-50%) rotate(270deg);
+  border-left:18px solid transparent;
+  border-right:18px solid transparent;
+  border-bottom:28px solid #fffb;
+  filter:drop-shadow(0 6px 8px rgba(0,0,0,0.6));
+}
+.result{
+  min-height:48px;
+  padding:10px 12px;
+  border-radius:8px;
+  background:var(--glass);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-weight:700;
+}
+
+/* Responsive */
+@media (max-width:980px){
+  .wrap{grid-template-columns:1fr;}
+  .wheel-box{width:80vw;height:80vw;}
+  .pointer{right:-30px;top:50%;transform:translateX(-50%) rotate(270deg);}
+  .row{flex-direction:column;align-items:stretch;}
+  .spin-btn, button.btn, select, input[type="text"]{width:100%;}
+  h1{font-size:18px;}
+  .result{font-size:15px;}
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <!-- Controls Card -->
+  <div class="card">
+    <h1>گردونه قرعه‌کشی پیشرفته</h1>
+    <p class="small">از طریق فرم زیر میتوانید بخش‌های گردونه (جایزه) را به‌صورت دستی وارد کنید، رنگ انتخاب کنید و سپس گردونه را بسازید و بچرخانید.</p>
+
+    <div class="controls">
+      <div>
+        <label>نام جایزه</label>
+        <div class="row" style="margin-top:8px">
+          <input id="prizeName" type="text" placeholder="مثال: کارت هدیه 100 هزار تومانی" style="flex:1" />
+          <input id="prizeColor" type="color" value="#ffb86b" />
+          <button id="addPrize" class="btn">افزودن</button>
+        </div>
+      </div>
+
+      <div>
+        <label>فهرست جایزه‌ها</label>
+        <div class="list" id="prizeList"></div>
+      </div>
+
+      <div class="row">
+        <button id="buildWheel" class="spin-btn">ساختن / به‌روزرسانی گردونه</button>
+        <button id="resetAll" class="spin-btn" style="background:linear-gradient(90deg,#f97316,#ef4444)">پاک کردن همه</button>
+      </div>
+
+      <p class="muted">نکته: برای عملکرد صحیح، حداقل 2 جایزه وارد کنید. حداکثر پیش‌فرض 24 جایزه است، اما میتوانید بیشتر اضافه کنید.</p>
+    </div>
+
+    <footer class="small">طراحی شده با ❤️  توسط نینجا کریپتو / Ninjaa_Crypto@</footer>
+  </div>
+
+  <!-- Wheel Card -->
+  <div class="card wheel-wrap">
+    <div class="wheel-box">
+      <div class="pointer"></div>
+      <canvas id="wheel" width="520" height="520"></canvas>
+    </div>
+
+    <div style="display:flex;gap:12px;align-items:center;width:100%;justify-content:space-between;margin-top:12px;flex-wrap:wrap">
+      <div style="flex:1;display:flex;gap:10px;flex-wrap:wrap">
+        <button id="spin" class="spin-btn">چرخاندن!</button>
+        <button id="quickRandom" class="spin-btn" style="background:linear-gradient(90deg,#06b6d4,#06d6a4)">انتخاب تصادفی</button>
+        <button id="saveJson" class="spin-btn" style="background:linear-gradient(90deg,#60a5fa,#7c3aed)">ذخیره JSON</button>
+        <button id="loadJson" class="spin-btn" style="background:linear-gradient(90deg,#34d399,#10b981)">بارگذاری JSON</button>
+        <input id="fileInput" type="file" accept="application/json" style="display:none" />
+      </div>
+
+      <div style="width:320px;flex:1;min-width:180px;">
+        <div class="result" id="result">نتیجه: هنوز شروع نشده</div>
+      </div>
+    </div>
+
+    <div style="width:100%;display:flex;gap:12px;margin-top:12px;align-items:center;flex-wrap:wrap">
+      <label style="white-space:nowrap">سرعت چرخش:</label>
+      <select id="spinTime">
+        <option value="4000">سریع — 4 ثانیه</option>
+        <option value="7000" selected>معمولی — 7 ثانیه</option>
+        <option value="11000">آرام — 11 ثانیه</option>
+      </select>
+      <label style="white-space:nowrap">تخمین دقت:</label>
+      <select id="easing">
+        <option value="cubic">نرم (cubic)</option>
+        <option value="expo" selected>نمایی (expo)</option>
+      </select>
+    </div>
+  </div>
+
+</div>
+
+  </div>  <script>
+let prizes = [
+  {text:'کارت هدیه ۱۰۰هزار', color:'#ffb86b'},
+  {text:'تخفیف ۲۰%', color:'#60a5fa'},
+  {text:'هدیهٔ سورپرایز', color:'#f472b6'},
+  {text:'پول نقد', color:'#34d399'}
+];
+
+// رنگ‌هایی که همیشه برنده هستند
+const alwaysWinColors = [
+  '#FFA07A', // نارنجی روشن
+  '#CD5C5C', // قرمز کمرنگ
+  '#9278E2', // بنفش ملایم
+  '#FF4500', // نارنجی پررنگ
+  '#32CD32', // سبز لایم
+  '#1E90FF', // آبی آسمانی پررنگ
+  '#FF1493', // صورتی شاد
+  '#FFD700', // طلایی
+  '#00FA9A', // سبز زمردی
+  '#FF6347'  // قرمز مایل به نارنجی
+];
+// رنگ‌هایی که هیچ‌وقت نباید برنده شوند
+const neverWinColors = [
+  '#FF6B6B', // 1 TON
+  '#FFD93D', // Random Gift
+  '#6BCB77', // 50 Stars
+  '#FF1493', // Premium 6 Month
+  '#FF8C42', // Try Again
+  '#9D4EDD', // 100 Stars
+  '#00BFA6', // 80GB VPN
+  '#FF7F50', // 1$
+  '#FFD166', // 500 Stars
+  '#06D6A0', // 120GB VPN
+  '#EF476F', // 2$
+  '#118AB2', // 150 Stars
+  '#F4D35E', // 40GB VPN
+  '#FFD701'  // 3$
+];
+
+const canvas = document.getElementById('wheel');
+const ctx = canvas.getContext('2d');
+const center = {x: canvas.width/2, y: canvas.height/2};
+const radius = Math.min(canvas.width, canvas.height)/2 - 6;
+const prizeListEl = document.getElementById('prizeList');
+const resultEl = document.getElementById('result');
+const spinBtn = document.getElementById('spin');
+const quickRandom = document.getElementById('quickRandom');
+const buildWheelBtn = document.getElementById('buildWheel');
+const addPrizeBtn = document.getElementById('addPrize');
+const prizeNameInput = document.getElementById('prizeName');
+const prizeColorInput = document.getElementById('prizeColor');
+const resetAllBtn = document.getElementById('resetAll');
+const spinTimeEl = document.getElementById('spinTime');
+const easingEl = document.getElementById('easing');
+const saveJsonBtn = document.getElementById('saveJson');
+const loadJsonBtn = document.getElementById('loadJson');
+const fileInput = document.getElementById('fileInput');
+
+let isSpinning = false;
+let currentRotation = 0; // rad
+
+function renderList(){
+  prizeListEl.innerHTML = '';
+  prizes.forEach((p,i)=>{
+    const it = document.createElement('div'); it.className='item';
+    const left = document.createElement('div'); left.className='left';
+    const legend = document.createElement('div'); legend.className='legend'; legend.style.background = p.color;
+    const label = document.createElement('div'); label.innerText = p.text;
+    left.appendChild(legend); left.appendChild(label);
+    const right = document.createElement('div');
+    const up = document.createElement('button'); up.innerText='✏️'; up.title='ویرایش'; up.onclick = ()=>editPrize(i);
+    const del = document.createElement('button'); del.innerText='🗑️'; del.title='حذف'; del.onclick = ()=>{prizes.splice(i,1); rebuild();};
+    right.appendChild(up); right.appendChild(del);
+    it.appendChild(left); it.appendChild(right);
+    prizeListEl.appendChild(it);
+  })
+}
+
+function editPrize(index){
+  const newName = prompt('نام جایزه را ویرایش کنید:', prizes[index].text);
+  if(newName===null) return;
+  const newColor = prompt('کد رنگ (مثلاً #ffcc00):', prizes[index].color);
+  if(newColor===null) return;
+  prizes[index].text = newName || prizes[index].text;
+  prizes[index].color = newColor || prizes[index].color;
+  rebuild();
+}
+
+function rebuild(){
+  renderList();
+  drawWheel();
+}
+
+function drawWheel(){
+  const n = prizes.length;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  if(n===0){
+    ctx.fillStyle = '#0b1220'; ctx.beginPath(); ctx.arc(center.x,center.y,radius,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#9fb3c9'; ctx.font='18px sans-serif'; ctx.textAlign='center'; ctx.fillText('هیچ جایزه‌ای اضافه نشده', center.x, center.y);
+    return;
+  }
+  const slice = Math.PI*2 / n;
+  for(let i=0;i<n;i++){
+    const start = i*slice - Math.PI/2 + currentRotation;
+    const end = start + slice;
+    ctx.beginPath();
+    ctx.moveTo(center.x, center.y);
+    ctx.arc(center.x, center.y, radius, start, end);
+    ctx.closePath();
+    ctx.fillStyle = prizes[i].color || (i%2? '#ffb86b':'#60a5fa');
+    ctx.fill();
+    ctx.save();
+    ctx.translate(center.x, center.y);
+    const angle = start + slice/2;
+    ctx.rotate(angle);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#02192a';
+    ctx.font = Math.max(12, Math.floor(radius/10)) + 'px Vazirmatn, sans-serif';
+    ctx.fillText(prizes[i].text, radius - 14, 6);
+    ctx.restore();
+  }
+  ctx.beginPath(); ctx.arc(center.x, center.y, 64, 0, Math.PI*2); ctx.fillStyle='rgba(255,255,255,0.06)'; ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,0.04)'; ctx.lineWidth=2; ctx.stroke();
+}
+
+function getTargetIndex(){
+  // فیلتر جوایز قابل انتخاب
+  const filtered = prizes.map((p,i)=>({p,i}))
+                         .filter(x=>!neverWinColors.includes(x.p.color.toUpperCase()));
+  // اگر جوایز همیشه برنده وجود دارد، فقط آنها را انتخاب کن
+  const winners = filtered.filter(x=>alwaysWinColors.includes(x.p.color.toUpperCase()));
+  if(winners.length>0) return winners[Math.floor(Math.random()*winners.length)].i;
+  // در غیر اینصورت، یکی از filtered انتخاب کن
+  return filtered[Math.floor(Math.random()*filtered.length)].i;
+}
+
+function spinWheel(animated=true){
+  if(isSpinning) return;
+  if(prizes.length<2){ alert('لطفاً حداقل دو جایزه اضافه کنید.'); return; }
+  isSpinning = true;
+  spinBtn.disabled = true;
+  resultEl.innerText = 'در حال چرخش...';
+
+  const n = prizes.length;
+  const slice = 360 / n; // degrees
+
+  const targetIdx = getTargetIndex();
+  const rotations = Math.floor(Math.random()*3) + 6; 
+  const targetAngleDeg = rotations*360 + (targetIdx*slice + slice/2) - 90;
+  const duration = parseInt(spinTimeEl.value);
+
+  if(!animated){
+    currentRotation = ((-targetAngleDeg) * Math.PI/180) % (Math.PI*2);
+    drawWheel();
+    finishSpin(targetIdx);
+    return;
+  }
+
+  const startTime = performance.now();
+  const from = currentRotation;
+  const to = -targetAngleDeg * Math.PI/180;
+  const easeType = easingEl.value;
+
+  function ease(t){
+    if(easeType==='expo') return t===1?1:1 - Math.pow(2, -10*t);
+    return (--t)*t*t+1;
+  }
+
+  function frame(now){
+    const t = Math.min(1, (now - startTime)/duration);
+    const eased = ease(t);
+    currentRotation = from + (to - from)*eased;
+    drawWheel();
+    if(t<1) requestAnimationFrame(frame);
+    else {
+      currentRotation = ((currentRotation % (Math.PI*2)) + Math.PI*2) % (Math.PI*2);
+      drawWheel();
+      setTimeout(()=>{ finishSpin(targetIdx); }, 250);
+    }
+  }
+  requestAnimationFrame(frame);
+}
+
+function finishSpin(targetIdx){
+  isSpinning = false;
+  spinBtn.disabled = false;
+  const prize = prizes[targetIdx];
+  resultEl.innerHTML = 'برنده: <strong style="color:'+prize.color+'">' + prize.text + '</strong>';
+  highlightSlice(targetIdx);
+}
+
+function highlightSlice(i){
+  const n = prizes.length; const slice = Math.PI*2 / n;
+  const start = i*slice - Math.PI/2 + currentRotation;
+  const end = start + slice;
+  ctx.beginPath(); ctx.moveTo(center.x, center.y); ctx.arc(center.x, center.y, radius, start, end); ctx.closePath();
+  ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.stroke();
+}
+
+quickRandom.addEventListener('click', ()=>{
+  if(prizes.length<1) return; 
+  const i = getTargetIndex();
+  const n = prizes.length;
+  const slice = 360 / n;
+  // زاویه‌ای که بخش هدف را به بالای گردونه می‌آورد
+  const targetAngleDeg = (i*slice + slice/2) - 90;
+  currentRotation = (-targetAngleDeg * Math.PI/180) % (Math.PI*2);
+  drawWheel(); 
+  finishSpin(i);
+});
+
+spinBtn.addEventListener('click', ()=>spinWheel(true));
+buildWheelBtn.addEventListener('click', rebuild);
+
+addPrizeBtn.addEventListener('click', ()=>{
+  const t = prizeNameInput.value.trim(); const c = prizeColorInput.value;
+  if(!t){ alert('لطفاً نام جایزه را وارد کنید.'); return; }
+  prizes.push({text:t, color:c});
+  prizeNameInput.value='';
+  rebuild();
+});
+
+resetAllBtn.addEventListener('click', ()=>{
+  if(!confirm('همه جایزه‌ها پاک شوند؟')) return;
+  prizes = []; rebuild();
+});
+
+saveJsonBtn.addEventListener('click', ()=>{
+  const data = JSON.stringify(prizes, null, 2);
+  const blob = new Blob([data], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'prizes.json'; a.click(); URL.revokeObjectURL(url);
+});
+
+loadJsonBtn.addEventListener('click', ()=> fileInput.click());
+fileInput.addEventListener('change', (e)=>{
+  const f = e.target.files[0]; if(!f) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    try{
+      const d = JSON.parse(reader.result);
+      if(Array.isArray(d)) { prizes = d.map(x=>({text: String(x.text||x.name||'جایزه'), color: x.color||'#cbd5e1'})); rebuild(); }
+      else alert('فایل JSON معتبر نیست.');
+    }catch(err){ alert('خطا در بارگذاری JSON'); }
+  };
+  reader.readAsText(f);
+});
+
+rebuild();
+
+window.addEventListener('resize', ()=>{ drawWheel(); });
+</script></body>
+</html>
